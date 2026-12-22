@@ -56,7 +56,7 @@ App dùng `claude-sonnet-5-6` cho chat, lên việc, soát bài, bản tin và `
    ```
 
    Các biến `NEXT_PUBLIC_` được ghi vào lúc build, nên đổi chúng thì phải deploy lại.
-3. Lịch chạy 15 phút một lần cần **Vercel Pro**. Nếu dùng bản Hobby, xem mục "Lịch bằng Supabase".
+3. Repo đang để cấu hình cho Vercel Hobby: lịch 15 phút một lần chạy bằng Supabase, xem mục "Lịch bằng Supabase". Hobby chỉ dành cho dùng thử, phi thương mại; khi team dùng thật thì lên Pro.
 4. Về Supabase, **Authentication > URL Configuration**: Site URL là địa chỉ app; Redirect URLs thêm `https://<địa-chỉ-app>/**`.
 
 ### 5. Email (tuỳ chọn)
@@ -70,9 +70,9 @@ Tạo tài khoản Resend, xác thực một tên miền bằng bản ghi DNS (c
 3. **Nhóm**: mời thành viên và chọn dự án cho họ. App không gửi email mời. Nhớ thêm họ vào Test users của Google.
 4. Nhắn trong chat: "Giao Duyên 5 bài mass com, hạn thứ 4 17h".
 
-## Lịch bằng Supabase (thay cho Vercel Pro)
+## Lịch bằng Supabase
 
-Xoá mục `crons` trong `vercel.json` (bản Hobby từ chối deploy nếu còn), bật extension `pg_cron` và `pg_net` trong Supabase, rồi chạy:
+Sau khi deploy, bật extension `pg_cron` và `pg_net` trong Supabase, rồi chạy:
 
 ```sql
 select vault.create_secret('<CRON_SECRET>', 'cron_secret');
@@ -86,6 +86,12 @@ $$);
 ```
 
 Lịch tính theo UTC: 1 đến 10 giờ UTC là 8 đến 17 giờ Việt Nam. App tự biết khung nào tới giờ và không gửi trùng. Kết quả từng lần xem ở **Quản trị > Lịch đã chạy**.
+
+Khi lên Vercel Pro, có thể chuyển lịch về Vercel: chạy `select cron.unschedule('dna-tick');` trong Supabase, rồi thêm vào `vercel.json`:
+
+```json
+"crons": [{ "path": "/api/cron/tick", "schedule": "*/15 1-10 * * 1-5" }]
+```
 
 ## Ai làm được gì
 
