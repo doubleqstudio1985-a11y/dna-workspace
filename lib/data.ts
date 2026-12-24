@@ -1,6 +1,6 @@
 import "server-only";
 import { must, serviceDb, type Db } from "./supabase";
-import type { Member, Message, Profile, Project, Task } from "./types";
+import type { AssistantMessage, Member, Message, Profile, Project, Task } from "./types";
 
 /** Đọc hết các trang (Supabase trả tối đa 1000 dòng mỗi lần). */
 export async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
@@ -31,5 +31,11 @@ export async function projectContext(db: Db, id: string): Promise<ProjectContext
 /** Ghi tin của PM AI. Chỉ gọi sau khi đã kiểm tra quyền của người yêu cầu. */
 export async function postAi(m: Pick<Message, "project_id" | "body"> & Partial<Pick<Message, "task_id" | "mentions" | "widgets" | "kind">>): Promise<string> {
   const row = await must(serviceDb().from("messages").insert({ kind: "ai", ...m, body: m.body.slice(0, 8000) || "…" }).select("id").single());
+  return (row as { id: string }).id;
+}
+
+/** Ghi tin vào chat riêng của một người. user_id luôn phải là người đang đăng nhập. */
+export async function postAssistant(m: Pick<AssistantMessage, "user_id" | "kind" | "body"> & Partial<Pick<AssistantMessage, "widgets">>): Promise<string> {
+  const row = await must(serviceDb().from("assistant_messages").insert({ ...m, body: m.body.slice(0, 8000) || "…" }).select("id").single());
   return (row as { id: string }).id;
 }

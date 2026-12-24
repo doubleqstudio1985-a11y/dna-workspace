@@ -5,10 +5,10 @@ import { isLate, TaskLink } from "./bits";
 import { TaskFormButton } from "./forms";
 
 /** Trên điện thoại chat và danh sách việc chia hai tab; trên máy tính hiện cạnh nhau. */
-export function ProjectTabs({ count, chat, side }: { count: number; chat: React.ReactNode; side: React.ReactNode }) {
+export function ProjectTabs({ count, chat, side, home }: { home?: boolean; count: number; chat: React.ReactNode; side: React.ReactNode }) {
   const [tab, setTab] = useState("chat");
   return (
-    <div className="proj" data-tab={tab}>
+    <div className={home ? "proj home" : "proj"} data-tab={tab}>
       <div className="seg tabs"><button aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>Chat</button><button aria-pressed={tab === "viec"} onClick={() => setTab("viec")}>Việc ({count})</button></div>
       {chat}{side}
     </div>

@@ -59,7 +59,7 @@ export function Live() {
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => router.refresh(), 400); };
     const db = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
     const ch = db.channel("app");
-    for (const table of ["messages", "tasks", "proposals", "notifications"]) ch.on("postgres_changes", { event: "*", schema: "public", table }, soon);
+    for (const table of ["messages", "tasks", "proposals", "notifications", "assistant_messages"]) ch.on("postgres_changes", { event: "*", schema: "public", table }, soon);
     // Realtime cần token của người dùng thì RLS mới cho nhận sự kiện.
     void db.auth.getSession().then(({ data }) => { if (data.session) { void db.realtime.setAuth(data.session.access_token); ch.subscribe(); } });
     const poll = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 30_000);

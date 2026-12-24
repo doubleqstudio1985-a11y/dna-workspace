@@ -124,3 +124,11 @@ dialog { border: 0; border-radius: 28px; padding: 22px; width: min(460px, 94vw);
 .thread .msgs { max-height: 460px; padding: 4px 0; } .thread .dock { padding: 0; } .thread .composer, .thread .bub { background: var(--soft); } .thread .msg.me .bub { background: var(--on); }
 .nl[aria-current] .un { display: none; } details.card { display: block; }
 .row:empty { display: none; }
+
+/* Trang Hôm nay: chat riêng với AI */
+.composer .clip { width: 44px; padding: 0; flex: none; } .clip svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.home .side { width: auto; } .home.proj { grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); }
+.hello { width: min(680px, 96%); display: grid; gap: 12px; } .hello h1 { font-size: clamp(26px, 3vw, 40px); } .hello .d { text-decoration: none; }
+.hello .d { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; min-height: 56px; } .hello .d b { display: block; } .hello .d small { color: var(--lt-mut); }
+.hello .dot { width: 12px; height: 12px; } .dock .card { max-height: min(60dvh, 560px); overflow-y: auto; }
+@media (max-width: 860px) { .home.proj { grid-template-columns: minmax(0, 1fr); } }

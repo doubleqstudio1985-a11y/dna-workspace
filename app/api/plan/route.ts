@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { currentUser, isLead } from "@/lib/auth";
-import { projectContext } from "@/lib/data";
+import { postAssistant, projectContext } from "@/lib/data";
 import { DocError, toContent } from "@/lib/extract";
 import { fileIdOf, readDrive } from "@/lib/google";
 import { planFromDocs } from "@/lib/plan";
@@ -36,8 +36,10 @@ export async function POST(req: Request) {
     // Không đọc được gì thì báo lỗi, không gọi AI và không tạo việc.
     if (!docs.length) throw new DocError(skipped.join("\n"));
 
+    const priv = form.get("priv") === "1";
+    if (priv) await postAssistant({ user_id: me.id, kind: "user", body: `Lên việc cho ${ctx.project.name} từ ${docs.length} tài liệu${files.length ? `: ${files.map((f) => f.name).join(", ")}` : ""}` });
     const count = await planFromDocs({
-      me, ctx, docs, skipped, launch: String(form.get("launch") ?? "").slice(0, 20), note: String(form.get("note") ?? "").slice(0, 2000),
+      priv, me, ctx, docs, skipped, launch: String(form.get("launch") ?? "").slice(0, 20), note: String(form.get("note") ?? "").slice(0, 2000),
     });
     return Response.json({ count, skipped });
   } catch (e) {

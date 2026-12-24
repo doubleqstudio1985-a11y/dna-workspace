@@ -11,7 +11,7 @@ Làm theo thứ tự. Các giá trị lấy được thì điền vào biến m�
 ### 1. Supabase
 
 1. Tạo project, chọn vùng Singapore. Bản miễn phí tự tạm dừng khi lâu không dùng và không có sao lưu tự động, nên dùng bản Pro khi team bắt đầu làm việc thật.
-2. Mở **SQL Editor**, chạy lần lượt ba file trong `supabase/migrations`: `0001_schema.sql`, `0002_rls.sql`, `0003_functions.sql`.
+2. Mở **SQL Editor**, chạy lần lượt bốn file trong `supabase/migrations`: `0001_schema.sql`, `0002_rls.sql`, `0003_functions.sql`, `0004_tro_ly.sql`.
 3. Mời Quản trị đầu tiên (thay email và tên):
 
    ```sql
@@ -103,6 +103,7 @@ Khi lên Vercel Pro, có thể chuyển lịch về Vercel: chạy `select cron.
 | Sửa cài đặt dự án, thêm Thành viên vào dự án | Có | Có | |
 | Cập nhật tình trạng, nộp bài cho việc của mình | Có | Có | Có |
 | Chat, trao đổi trong việc | Có | Có | Có |
+| Chat riêng với AI ở Hôm nay | Của mình | Của mình | Của mình |
 
 Quyền được khoá trong cơ sở dữ liệu (`supabase/migrations/0002_rls.sql`), nên gọi thẳng API cũng bị chặn.
 
@@ -129,7 +130,7 @@ npm run lint && npm run build
 
 - `app/actions.ts`: mọi thao tác ghi dữ liệu, chạy bằng quyền của người bấm.
 - `app/api`: chat, lên việc từ proposal, lịch, xuất CSV, kết nối Drive.
-- `lib/signals.ts`: luật nhắc. `lib/proactive.ts`: bản tin và check in. `lib/chat.ts`: PM AI.
+- `lib/signals.ts`: luật nhắc. `lib/proactive.ts`: bản tin và check in. `lib/chat.ts`: PM AI trong chat dự án. `lib/assistant.ts`: chat riêng ở trang Hôm nay.
 - `supabase/migrations`: bảng, quyền, hàm. Sửa đổi sau này thêm file mới, không sửa file cũ.
 
 ## Giới hạn hiện tại

@@ -151,7 +151,9 @@ const Draft = z.object({
   })).min(1).max(60),
 });
 
-export async function applyProposal(id: string, edited?: z.input<typeof Draft>) {
+const NewProjectCard = z.object({ name: z.string().trim().min(1).max(200), client: z.string().trim().max(200).default("") });
+
+export async function applyProposal(id: string, edited?: z.input<typeof Draft> | z.input<typeof NewProjectCard>) {
   return run(async (db, me) => {
     const p = await must(db.from("proposals").select("*").eq("id", uuid.parse(id)).single()) as Proposal;
     if (p.kind === "production") {
@@ -164,6 +166,10 @@ export async function applyProposal(id: string, edited?: z.input<typeof Draft>) 
         throw e;
       }
       return;
+    }
+    if (p.kind === "tao_du_an") {
+      const v = NewProjectCard.parse(edited ?? p.payload);
+      return void await must(db.rpc("apply_project", { p_id: id, p_name: v.name, p_client: v.client }));
     }
     const undo = await must(db.rpc("apply_proposal", { p_id: id, p_payload: p.kind === "tao_viec" && edited ? Draft.parse(edited) : null })) as string;
     // Bài nộp được soát ngay nên việc sẽ đổi tiếp, không hoàn tác được nữa.

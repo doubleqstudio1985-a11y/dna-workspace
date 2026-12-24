@@ -35,7 +35,8 @@ export type Widget =
   | { type: "tien_do" }
   | { type: "hang_cho_duyet" }
   | { type: "viec"; task_ids: string[] }
-  | { type: "tin_nhap"; text: string };
+  | { type: "tin_nhap"; text: string }
+  | { type: "goi_y"; options: string[] };
 export interface Message {
   id: string; project_id: string; task_id: string | null; author_id: string | null;
   kind: "user" | "ai" | "he_thong"; body: string; mentions: string[]; widgets: Widget[]; created_at: string;
@@ -46,15 +47,22 @@ export interface DraftTask {
   next_step?: string; acceptance?: string;
 }
 export interface Proposal {
-  id: string; project_id: string; message_id: string | null;
-  kind: "tao_viec" | "sua_viec" | "them_nguoi" | "production";
+  /** null khi là thẻ tạo dự án; dự án tạo ra mang luôn id của thẻ. */
+  id: string; project_id: string | null; message_id: string | null;
+  /** Có giá trị khi thẻ nằm trong chat riêng ở trang Hôm nay. */
+  owner_id: string | null; assistant_message_id: string | null;
+  kind: "tao_viec" | "sua_viec" | "them_nguoi" | "production" | "tao_du_an";
   payload: {
-    tasks?: DraftTask[]; task_id?: string; user_id?: string; title?: string;
+    tasks?: DraftTask[]; task_id?: string; user_id?: string; title?: string; name?: string; client?: string;
     changes?: Partial<Pick<Task, "title" | "status" | "priority" | "due_at" | "assignee_id" | "assignee_label"
       | "waiting_on" | "feedback" | "next_step" | "submission_url">>;
   };
   status: "cho" | "da_lam" | "bo_qua" | "hoan_tac"; batch_id: string | null; decided_at: string | null;
 }
+export interface AssistantMessage { id: string; user_id: string; kind: "user" | "ai"; body: string; widgets: Widget[]; created_at: string }
+/** Thẻ sửa việc này có cần quyền Lead không, hay người phụ trách tự bấm được. */
+export const changeNeedsLead = (c: NonNullable<Proposal["payload"]["changes"]>, assigneeId: string | null | undefined, meId: string) =>
+  !!c.due_at || "assignee_id" in c || !!c.feedback || c.status === "xong" || c.status === "can_sua" || assigneeId !== meId;
 export interface NoticeItem {
   signal: string | null; subject: string; project_id: string; task_id?: string;
   title: string; detail: string; suggest_due?: string; draft?: string;
