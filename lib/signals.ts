@@ -1,8 +1,10 @@
 // Tính tín hiệu của từng việc bằng luật cố định, không gọi AI nên không tốn tiền.
 import { fmtDue, nextWorkday, workingHours } from "./time";
-import type { NoticeItem, Task } from "./types";
+import type { NoticeItem, Post, Task } from "./types";
 
 export const SIGNALS = {
+  bai_gap: "Bài sắp đăng chưa duyệt",
+  bai_qua_gio: "Bài quá giờ đăng",
   tre_han: "Trễ hạn",
   sap_han: "Sắp hết hạn",
   cho_duyet_lau: "Chờ duyệt lâu",
@@ -17,6 +19,7 @@ const RANK = Object.keys(SIGNALS);
 /** Ngưỡng mặc định; mỗi dự án chỉnh được trong cài đặt dự án. */
 export const DEFAULTS = {
   sap_han_gio: 24,
+  bai_gap_gio: 24,
   cho_duyet_gio: 4,
   dung_yen_gio: 48,
   bi_chan_ngay: 2,
@@ -28,7 +31,9 @@ export type Thresholds = typeof DEFAULTS;
 export type SigTask = Pick<Task, "id" | "project_id" | "title" | "status" | "due_at" | "assignee_id"
   | "waiting_on" | "blocked_at" | "submitted_at" | "updated_at"> & { last_comment_at?: string | null };
 
+export type SigPost = Pick<Post, "id" | "title" | "author_name" | "status" | "publish_at" | "hold_reason" | "assignee_id" | "created_by">;
 export interface SigProject {
+  posts?: SigPost[];
   id: string; name: string; settings?: Partial<Thresholds>;
   leads: string[]; names: Record<string, string>; tasks: SigTask[];
   unreadMentions: { user_id: string; message_id: string; task_id: string | null; body: string; created_at: string }[];
@@ -74,6 +79,20 @@ export function computeSignals(p: SigProject, now: Date): Signal[] {
       || (x.status === "chua_bat_dau" && due !== null && due - +now <= 72 * H);
     if (shouldMove && +now - touched > t.dung_yen_gio * H) {
       add(pic, "dung_yen", subject, { ...item, detail: "Lâu chưa cập nhật: còn làm, bị chặn, hay bỏ?" });
+    }
+  }
+
+  for (const x of p.posts ?? []) {
+    if (!x.publish_at || x.hold_reason || x.status === "da_dang") continue;
+    const at = +new Date(x.publish_at), item = { post_id: x.id, title: x.title }, when = `${x.author_name}, đăng ${fmtDue(x.publish_at, now)}`;
+    const own = x.assignee_id ?? x.created_by, pic = own && p.names[own] ? [own] : p.leads;
+    if (x.status === "da_duyet") {
+      // Cho nửa giờ để người đăng kịp đánh dấu.
+      if (at < +now - H / 2) add(pic, "bai_qua_gio", `bai:${x.id}`, { ...item, detail: `${when}, chưa đánh dấu đã đăng` });
+    } else if (at - +now <= t.bai_gap_gio * H) {
+      const at_lead = x.status === "cho_duyet" || x.status === "cho_khach";
+      add(at_lead ? p.leads : at < +now ? [...pic, ...p.leads] : pic, "bai_gap", `bai:${x.id}`, {
+        ...item, detail: `${when}, ${{ nhap: "còn là bản nháp", can_sua: "đang chờ sửa", cho_duyet: "chờ bạn duyệt", cho_khach: "khách chưa duyệt" }[x.status]}` });
     }
   }
 

@@ -5,20 +5,24 @@ import { FeedbackButton, Live, ModeButton, NavLink, Toasts } from "@/components/
 import { isAdmin, requireUser } from "@/lib/auth";
 import { connectionStatus, googleReady } from "@/lib/google";
 import { must, userDb } from "@/lib/supabase";
-import type { Project } from "@/lib/types";
+import type { Post, Project } from "@/lib/types";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
   const db = await userDb();
-  const [projects, notices, reads, recent, drive] = await Promise.all([
+  const [projects, notices, reads, recent, drive, posts, lead] = await Promise.all([
     must(db.from("projects").select("id, name, color").eq("archived", false).order("name")) as Promise<Project[]>,
     must(db.from("notifications").select("id").is("read_at", null)),
     must(db.from("reads").select("thread_id, last_read_at")),
     must(db.from("messages").select("project_id, author_id, created_at").is("task_id", null).order("created_at", { ascending: false }).limit(200)),
     googleReady() ? connectionStatus(me.id) : "chua",
+    must(db.from("posts").select("project_id, assignee_id, created_by, status").in("status", ["cho_duyet", "can_sua"]).limit(1000)) as Promise<Post[]>,
+    must(db.from("project_members").select("project_id").eq("user_id", me.id).eq("role", "lead")) as Promise<{ project_id: string }[]>,
   ]);
   const seen = new Map(reads.map((r) => [r.thread_id, Date.parse(r.last_read_at)]));
   const unread = new Set(recent.filter((m) => m.author_id !== me.id && Date.parse(m.created_at) > (seen.get(m.project_id) ?? 0)).map((m) => m.project_id));
+  const active = new Set(projects.map((p) => p.id)), leads = new Set(lead.map((x) => x.project_id));
+  const todo = posts.filter((x) => active.has(x.project_id) && (x.status === "cho_duyet" ? isAdmin(me) || leads.has(x.project_id) : (x.assignee_id ?? x.created_by) === me.id)).length;
   return (
     <Toasts>
       <Live />
@@ -27,6 +31,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/" aria-label="DNA workspace, về Hôm nay"><Logo /></Link>
           <div className="nav">
             <NavLink href="/" exact><span className="nm">Hôm nay</span>{notices.length > 0 && <span className="bd" aria-label={`${notices.length} tin chưa đọc`}>{notices.length}</span>}</NavLink>
+            <NavLink href="/duyet-bai"><span className="nm">Duyệt bài</span>{todo > 0 && <span className="bd" aria-label={`${todo} bài cần bạn xử lý`}>{todo}</span>}</NavLink>
+            <NavLink href="/lich-dang"><span className="nm">Lịch đăng</span></NavLink>
           </div>
           <div className="nav grow">
             <span className="cap">Dự án</span>

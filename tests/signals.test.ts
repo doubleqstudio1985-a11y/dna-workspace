@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSignals, pickSignals, type SigProject, type SigTask } from "@/lib/signals";
+import { computeSignals, pickSignals, type SigPost, type SigProject, type SigTask } from "@/lib/signals";
 import { dueSlot } from "@/lib/slots";
 import { findPerson, mentionIds } from "@/lib/people";
 import { fromInput, fromVn, workingHours } from "@/lib/time";
@@ -104,5 +104,28 @@ describe("Tên người và ngày giờ", () => {
     expect(fromInput("2026-12-23")).toBe("2026-12-23T10:00:00.000Z");
     expect(fromInput("2026-02-31")).toBeNull();
     expect(fromInput("thứ 4")).toBeNull();
+  });
+});
+
+describe("Bài đăng: nhắc đúng người đang giữ bài", () => {
+  const post = (o: Partial<SigPost>): SigPost => ({
+    id: "b1", title: "Bài mở màn", author_name: "DNA", status: "cho_duyet", publish_at: at("20:00").toISOString(), hold_reason: "", assignee_id: "duyen", created_by: "duyen", ...o,
+  });
+  const say = (o: Partial<SigPost>) => brief(proj([], { posts: [post(o)] }));
+  it("sắp đăng mà chưa duyệt: chờ duyệt thì nhắc Lead, còn nháp thì nhắc người viết", () => {
+    expect(say({})).toEqual(["lead:bai_gap"]);
+    expect(say({ status: "cho_khach" })).toEqual(["lead:bai_gap"]);
+    expect(say({ status: "nhap" })).toEqual(["duyen:bai_gap"]);
+    expect(say({ status: "can_sua", publish_at: at("09:00").toISOString() })).toEqual(["duyen:bai_gap", "lead:bai_gap"]);
+  });
+  it("còn xa, đã duyệt, tạm dừng hoặc chưa có giờ thì im", () => {
+    expect(say({ publish_at: at("20:00", "2026-12-24").toISOString() })).toEqual([]);
+    expect(say({ status: "da_duyet" })).toEqual([]);
+    expect(say({ hold_reason: "Chờ" })).toEqual([]);
+    expect(say({ publish_at: null })).toEqual([]);
+  });
+  it("đã duyệt mà quá giờ đăng nửa tiếng thì nhắc người phụ trách", () => {
+    expect(say({ status: "da_duyet", publish_at: at("10:45").toISOString() })).toEqual([]);
+    expect(say({ status: "da_duyet", publish_at: at("10:00").toISOString() })).toEqual(["duyen:bai_qua_gio"]);
   });
 });

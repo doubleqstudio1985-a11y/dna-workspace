@@ -32,6 +32,7 @@ export interface Task {
   production_url: string | null; created_at: string; updated_at: string;
 }
 export type Widget =
+  | { type: "bai"; post_ids: string[] }
   | { type: "tien_do" }
   | { type: "hang_cho_duyet" }
   | { type: "viec"; task_ids: string[] }
@@ -51,9 +52,9 @@ export interface Proposal {
   id: string; project_id: string | null; message_id: string | null;
   /** Có giá trị khi thẻ nằm trong chat riêng ở trang Hôm nay. */
   owner_id: string | null; assistant_message_id: string | null;
-  kind: "tao_viec" | "sua_viec" | "them_nguoi" | "production" | "tao_du_an";
+  kind: "tao_viec" | "sua_viec" | "them_nguoi" | "production" | "tao_du_an" | "tao_bai";
   payload: {
-    tasks?: DraftTask[]; task_id?: string; user_id?: string; title?: string; name?: string; client?: string;
+    posts?: DraftPost[]; tasks?: DraftTask[]; task_id?: string; user_id?: string; title?: string; name?: string; client?: string;
     changes?: Partial<Pick<Task, "title" | "status" | "priority" | "due_at" | "assignee_id" | "assignee_label"
       | "waiting_on" | "feedback" | "next_step" | "submission_url">>;
   };
@@ -64,7 +65,7 @@ export interface AssistantMessage { id: string; user_id: string; kind: "user" | 
 export const changeNeedsLead = (c: NonNullable<Proposal["payload"]["changes"]>, assigneeId: string | null | undefined, meId: string) =>
   !!c.due_at || "assignee_id" in c || !!c.feedback || c.status === "xong" || c.status === "can_sua" || assigneeId !== meId;
 export interface NoticeItem {
-  signal: string | null; subject: string; project_id: string; task_id?: string;
+  signal: string | null; subject: string; project_id: string; task_id?: string; post_id?: string;
   title: string; detail: string; suggest_due?: string; draft?: string;
 }
 export interface Notice {
@@ -72,3 +73,32 @@ export interface Notice {
   title: string; body: string; items: NoticeItem[]; read_at: string | null; useful: boolean | null; created_at: string;
 }
 export type Result<T = object> = ({ ok: true; undo?: string } & T) | { ok: false; error: string };
+
+/* Bài đăng */
+export type PostStatus = "nhap" | "cho_duyet" | "can_sua" | "cho_khach" | "da_duyet" | "da_dang";
+export const POST_STATUS: Record<PostStatus, string> = {
+  nhap: "Nháp", cho_duyet: "Chờ duyệt", can_sua: "Cần sửa", cho_khach: "Chờ khách duyệt", da_duyet: "Đã duyệt", da_dang: "Đã đăng",
+};
+export type PostSource = "dna" | "khach" | "doi_tac";
+export const POST_SOURCE: Record<PostSource, string> = { dna: "Page DNA", khach: "Page khách", doi_tac: "KOL, đối tác" };
+export const CHANNELS = ["Facebook", "Instagram", "TikTok", "YouTube", "Threads", "LinkedIn", "Zalo", "Website", "Báo chí", "Khác"];
+export interface Campaign { id: string; project_id: string; name: string; brief: string; start_on: string | null; end_on: string | null }
+export interface PostReview {
+  verdict: "Đạt brief" | "Cần sửa"; summary: string;
+  /** quote là đoạn có thật trong bài, rỗng khi nhận xét về hình hoặc cả bài. */
+  checks: { ok: boolean; text: string; quote: string }[];
+  feedback: string;
+}
+export interface Post {
+  id: string; project_id: string; campaign_id: string | null; source: PostSource; author_name: string; channel: string;
+  title: string; caption: string; link_url: string | null; images: string[]; needs_client: boolean;
+  status: PostStatus; publish_at: string | null; hold_reason: string; assignee_id: string | null; feedback: string;
+  review: PostReview | null; review_status: string; submitted_at: string | null;
+  approved_by: string | null; approved_at: string | null; client_ok_at: string | null; client_note: string;
+  posted_at: string | null; posted_url: string | null; created_by: string | null; created_at: string;
+  content_at: string; updated_at: string;
+}
+export type DraftPost = Pick<Post, "source" | "author_name" | "channel" | "title" | "caption" | "needs_client" | "publish_at" | "assignee_id" | "campaign_id">;
+/** Lead mới sửa được bài đã duyệt; người soạn sửa được tới lúc đó. */
+export const canEditPost = (p: Pick<Post, "status" | "assignee_id" | "created_by">, meId: string, lead: boolean) =>
+  p.status !== "da_dang" && (lead || ([p.assignee_id, p.created_by].includes(meId) && ["nhap", "cho_duyet", "can_sua"].includes(p.status)));

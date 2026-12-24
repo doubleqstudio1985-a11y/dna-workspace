@@ -4,6 +4,7 @@ import { isLate, TaskLink } from "@/components/bits";
 import type { Scope } from "@/components/chat";
 import { HomeChat } from "@/components/home";
 import { NoticeCard } from "@/components/notice";
+import { PostLink } from "@/components/post-bits";
 import { ProjectTabs } from "@/components/project";
 import { homeContext, teamOf } from "@/lib/assistant";
 import { isAdmin, requireUser } from "@/lib/auth";
@@ -11,7 +12,7 @@ import { readAll } from "@/lib/data";
 import { connectionStatus, googleReady } from "@/lib/google";
 import { must, userDb } from "@/lib/supabase";
 import { fmtDay, fmtDue, fmtTime } from "@/lib/time";
-import type { AssistantMessage, Message, Notice, Profile, Proposal, Task } from "@/lib/types";
+import type { AssistantMessage, Message, Notice, Post, Profile, Proposal, Task } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Hôm nay" };
 
@@ -29,7 +30,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     must(db.from("assistant_messages").select("*").order("created_at", { ascending: false }).limit(n)) as Promise<AssistantMessage[]>,
     googleReady() ? connectionStatus(me.id) : "chua",
   ]);
-  const { projects, open: tasks, leadOf } = ctx;
+  const { projects, open: tasks, posts, leadOf } = ctx;
   const active = new Map(projects.map((p) => [p.id, p]));
   const names = Object.fromEntries(everyone.map((p) => [p.id, p.full_name]));
   const mine = tasks.filter((t) => t.assignee_id === me.id);
@@ -37,6 +38,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const todo = mine.filter((t) => !["cho_duyet", "bi_chan"].includes(t.status));
   const waiting = mine.filter((t) => ["cho_duyet", "bi_chan"].includes(t.status));
   const approvals = tasks.filter((t) => t.status === "cho_duyet" && leadOf.has(t.project_id));
+  const postWait = posts.filter((x) => x.status === "cho_duyet" && leadOf.has(x.project_id));
+  const postMine = posts.filter((x) => (x.assignee_id ?? x.created_by) === me.id && ["nhap", "can_sua"].includes(x.status));
+  const postToday = posts.filter((x) => x.publish_at && fmtDay(x.publish_at) === fmtDay(new Date()) && !["nhap", "can_sua", "cho_duyet"].includes(x.status));
   const seen = new Map(reads.map((r) => [r.thread_id, Date.parse(r.last_read_at)]));
   const unread = mentions.filter((m) => active.has(m.project_id) && Date.parse(m.created_at) > (seen.get(m.task_id ?? m.project_id) ?? 0));
   const byId = Object.fromEntries(tasks.map((t) => [t.id, t]));
@@ -54,6 +58,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   const late = todo.filter(isLate), soon = todo.filter((t) => !isLate(t) && t.due_at && fmtDay(t.due_at) === today);
   const blocked = tasks.filter((t) => t.status === "bi_chan" && leadOf.has(t.project_id));
+  const wait = approvals.length + postWait.length, busy = todo.length + postMine.length;
+  const postPicks = [
+    ...postWait.map((p): [Post, string, string] => [p, "var(--lime)", `Chờ bạn duyệt${p.publish_at ? `, đăng ${fmtDue(p.publish_at)}` : ""}${p.review?.verdict === "Cần sửa" ? ", AI thấy có điểm cần sửa" : ""}`]),
+    ...postMine.filter((p) => p.status === "can_sua").map((p): [Post, string, string] => [p, "#ffe27a", "Lead đã trả sửa"]),
+  ];
   const picks: [Task, string, string][] = [
     ...late.map((t): [Task, string, string] => [t, "var(--red)", `Trễ, hạn ${fmtDue(t.due_at)}`]),
     ...approvals.map((t): [Task, string, string] => [t, "var(--lime)", `${names[t.assignee_id ?? ""] ?? "Có bài"} đang chờ bạn duyệt`]),
@@ -62,22 +71,23 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   ];
   const headline = !projects.length ? (isAdmin(me) ? "Mình bắt đầu bằng một dự án nhé?" : "Bạn chưa ở trong dự án nào.")
     : late.length ? `${late.length} việc của bạn đang trễ. Nên xử lý trước.`
-      : approvals.length ? `${approvals.length} bài đang chờ bạn duyệt.`
+      : wait ? `${wait} bài đang chờ bạn duyệt.`
         : soon.length ? `${soon.length} việc tới hạn hôm nay.`
-          : todo.length ? `${todo.length} việc đang ở tay bạn, chưa có gì gấp.` : "Không có việc nào đang chờ bạn làm.";
+          : busy ? `${busy} việc đang ở tay bạn, chưa có gì gấp.` : "Không có việc nào đang chờ bạn làm.";
   const hints = [
     ...(leadOf.size ? [`Giao việc${projects.length === 1 ? ` cho ${projects[0].name}` : ""}`] : []),
     "Hôm nay tôi nên làm gì trước?",
     ...(leadOf.size ? ["Bài nào đang chờ duyệt?"] : []),
+    ...(projects.length ? ["Lên bài đăng tuần này"] : []),
     ...(isAdmin(me) ? ["Tạo dự án mới"] : []),
   ];
 
   return (
-    <ProjectTabs home count={todo.length}
+    <ProjectTabs home count={busy}
       chat={
         <section className="conv" aria-label="Trò chuyện riêng với PM AI">
           <span />
-          <HomeChat me={me} lead={isAdmin(me)} people={ctx.people} names={names} messages={messages} proposals={proposals} tasks={tasks} scope={scope} hints={hints}
+          <HomeChat me={me} lead={isAdmin(me)} people={ctx.people} names={names} messages={messages} proposals={proposals} tasks={tasks} posts={posts} scope={scope} hints={hints}
             planFor={projects.filter((p) => leadOf.has(p.id)).map((p) => ({ id: p.id, name: p.name }))} drive={drive === "ok"}
             more={talk.length === n && n < 500 ? `?tin=${n + 60}` : undefined}
             introAt={first < 0 ? chat.length : first}
@@ -86,8 +96,10 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                 <span className="who"><span className="av ai" aria-hidden>AI</span>PM AI<span>{today}</span></span>
                 <h1>{headline}</h1>
                 {latest ? <NoticeCard key={latest.id} notice={latest} tasks={byId} leadOf={[...leadOf]} />
-                  : picks.length > 0 ? (
-                    <div className="tc">{picks.slice(0, 3).map(([t, color, why]) => (
+                  : picks.length + postPicks.length > 0 ? (
+                    <div className="tc">{postPicks.slice(0, 3).map(([p, color, why]) => (
+                      <Link key={p.id} className="d" href={`/duyet-bai?bai=${p.id}`}><span className="dot" style={{ background: color }} /><span><b>{p.title}</b><small suppressHydrationWarning>{why}, {p.author_name}</small></span><span aria-hidden>›</span></Link>))}
+                    {picks.slice(0, Math.max(1, 3 - postPicks.length)).map(([t, color, why]) => (
                       <Link key={t.id} className="d" href={`/viec/${t.id}`}><span className="dot" style={{ background: color }} /><span><b>{t.title}</b><small suppressHydrationWarning>{why}, {active.get(t.project_id)!.name}</small></span><span aria-hidden>›</span></Link>))}</div>
                   ) : <p className="note">{projects.length ? "Nhắn việc cần giao, hoặc hỏi mình về bất kỳ dự án nào của bạn." : isAdmin(me) ? "Nhắn tên dự án và khách hàng, mình soạn sẵn để bạn bấm tạo." : "Nhờ Lead hoặc Quản trị thêm bạn vào dự án."}</p>}
                 <p className="note">Chỉ bạn đọc được cuộc trò chuyện này.</p>
@@ -97,7 +109,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       }
       side={
         <aside className="side" aria-label="Việc và dự án">
-          {approvals.length > 0 && <section className="stack tight" aria-labelledby="h-app"><h2 id="h-app">Chờ bạn duyệt</h2><ul className="stack tight">{approvals.map(card)}</ul></section>}
+          {wait > 0 && <section className="stack tight" aria-labelledby="h-app"><h2 id="h-app">Chờ bạn duyệt</h2><ul className="stack tight">{postWait.map((p) => <li key={p.id}><PostLink post={p} names={names} queue /></li>)}{approvals.map(card)}</ul></section>}
+          {postMine.length > 0 && <section className="stack tight" aria-labelledby="h-bai"><h2 id="h-bai">Bài bạn đang viết</h2><ul className="stack tight">{postMine.map((p) => <li key={p.id}><PostLink post={p} names={names} /></li>)}</ul></section>}
+          {postToday.length > 0 && <section className="stack tight" aria-labelledby="h-len"><h2 id="h-len">Lên sóng hôm nay</h2><ul className="stack tight">{postToday.map((p) => <li key={p.id}><PostLink post={p} names={names} /></li>)}</ul></section>}
           <section className="stack tight" aria-labelledby="h-mine">
             <h2 id="h-mine">Việc của tôi</h2>
             {todo.length ? <ul className="stack tight">{todo.map(card)}</ul>

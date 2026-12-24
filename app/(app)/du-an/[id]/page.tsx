@@ -40,7 +40,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <header className="hero">
             <div className="row between">
               <h1>{project.name}{project.archived && <span className="pill" style={{ marginLeft: 10 }}>Đã lưu trữ</span>}</h1>
-              {lead && <div className="row"><Link className="btn sm pri" href={`/du-an/${id}/tu-proposal`}>Tạo từ proposal</Link><Link className="btn sm" href={`/du-an/${id}/cai-dat`}>Cài đặt</Link></div>}
+              <div className="row"><Link className="btn sm" href={`/lich-dang?du_an=${id}`}>Lịch đăng</Link>{lead && <><Link className="btn sm pri" href={`/du-an/${id}/tu-proposal`}>Tạo từ proposal</Link><Link className="btn sm" href={`/du-an/${id}/cai-dat`}>Cài đặt</Link></>}</div>
             </div>
             <div className="kpis">
               <div className="k hot"><b>{open.length}</b><span>Đang mở</span></div>

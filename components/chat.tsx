@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { fmtTime } from "@/lib/time";
-import { STATUS, STATUSES, type Message, type Profile, type Proposal, type Task, type Widget } from "@/lib/types";
+import { STATUS, STATUSES, type Message, type Post, type Profile, type Proposal, type Task, type Widget } from "@/lib/types";
 import { Avatar, isLate, Rich, TaskLink } from "./bits";
+import { PostLink } from "./post-bits";
 import { ProposalCard } from "./proposal";
 import { CopyButton, useToast } from "./ui";
 
@@ -13,13 +14,14 @@ export type Scope = Record<string, { name: string; lead: boolean; people: Profil
 export interface ChatProps {
   /** Không có projectId là chat riêng với AI ở trang Hôm nay. */
   projectId?: string; taskId?: string; me: Profile; lead: boolean; people: Profile[]; names: Record<string, string>;
-  messages: Message[]; proposals: Proposal[]; tasks: Task[]; hints?: string[]; more?: string;
+  messages: Message[]; proposals: Proposal[]; tasks: Task[]; posts?: Post[]; hints?: string[]; more?: string;
   scope?: Scope; intro?: React.ReactNode; introAt?: number; attach?: (close: () => void) => React.ReactNode;
 }
 
-function WidgetView({ w, tasks, names, scope }: { scope?: Scope; w: Widget; tasks: Task[]; names: Record<string, string> }) {
+function WidgetView({ w, tasks, posts, names, scope }: { scope?: Scope; posts: Post[]; w: Widget; tasks: Task[]; names: Record<string, string> }) {
   if (w.type === "goi_y") return null;
   if (w.type === "tin_nhap") return <div className="tc"><span className="meta"><span className="pill">Tin nháp</span><span>App không tự gửi</span></span><p style={{ whiteSpace: "pre-wrap" }}>{w.text}</p><div className="row"><CopyButton text={w.text} label="Sao chép tin nhắn" /></div></div>;
+  if (w.type === "bai") return <div className="stack tight">{posts.filter((x) => w.post_ids.includes(x.id)).sort((a, b) => w.post_ids.indexOf(a.id) - w.post_ids.indexOf(b.id)).map((x) => <PostLink key={x.id} post={x} names={names} />)}</div>;
   if (w.type === "tien_do") {
     const done = tasks.filter((t) => t.status === "xong").length, late = tasks.filter(isLate).length;
     return (
@@ -35,7 +37,7 @@ function WidgetView({ w, tasks, names, scope }: { scope?: Scope; w: Widget; task
   return <div className="stack tight">{list.map((t) => <TaskLink key={t.id} task={t} names={names} project={scope?.[t.project_id]?.name} />)}</div>;
 }
 
-export function Chat({ projectId, taskId, me, lead, people, names, messages, proposals, tasks, hints = [], more, scope, intro, introAt = 0, attach }: ChatProps) {
+export function Chat({ projectId, taskId, me, lead, people, names, messages, proposals, tasks, posts = [], hints = [], more, scope, intro, introAt = 0, attach }: ChatProps) {
   const router = useRouter(), toast = useToast();
   const [text, setText] = useState("");
   const [sent, setSent] = useState<string | null>(null);
@@ -101,7 +103,7 @@ export function Chat({ projectId, taskId, me, lead, people, names, messages, pro
             <article className={`msg ${mine ? "me" : ""} ${m.mentions.includes(me.id) ? "tome" : ""} ${cards.length || m.widgets.length ? "wide" : ""}`}>
               <span className="who">{!mine && (m.kind === "user" ? <Avatar name={who} /> : <span className="av ai" aria-hidden>AI</span>)}{!mine && <span>{who}</span>}<time dateTime={m.created_at} suppressHydrationWarning>{fmtTime(m.created_at)}</time></span>
               <div className="bub"><Rich text={m.body} names={tags} /></div>
-              {m.widgets.map((w, i) => <WidgetView key={i} scope={scope} w={w} tasks={tasks} names={names} />)}
+              {m.widgets.map((w, i) => <WidgetView key={i} scope={scope} posts={posts} w={w} tasks={tasks} names={names} />)}
               {cards.map((p) => <ProposalCard key={p.id} p={p} people={scope?.[p.project_id ?? ""]?.people ?? people} meId={me.id} lead={scope?.[p.project_id ?? ""]?.lead ?? lead} project={scope?.[p.project_id ?? ""]?.name} task={tasks.find((t) => t.id === p.payload.task_id)} />)}
             </article></Fragment>
           );

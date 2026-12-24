@@ -7,7 +7,7 @@ import { createDoc, fileIdOf, GoogleError, readDrive } from "./google";
 import { must, serviceDb } from "./supabase";
 import type { Project, Task } from "./types";
 
-const GENERIC = "Dự án chưa có playbook riêng. Dùng chuẩn chung: đúng brief, đúng giọng thương hiệu, không claim tuyệt đối, không bịa số liệu, số liệu phải có nguồn, câu chữ rõ ràng, đúng chính tả.";
+export const GENERIC = "Dự án chưa có playbook riêng. Dùng chuẩn chung: đúng brief, đúng giọng thương hiệu, không claim tuyệt đối, không bịa số liệu, số liệu phải có nguồn, câu chữ rõ ràng, đúng chính tả.";
 export const friendly = (e: unknown) =>
   e instanceof AiError || e instanceof GoogleError || e instanceof DocError ? e.message : "Có lỗi khi xử lý, thử lại sau.";
 

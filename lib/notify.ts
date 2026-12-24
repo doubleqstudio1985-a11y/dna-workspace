@@ -5,7 +5,7 @@ import { serviceDb } from "./supabase";
 import type { NoticeItem } from "./types";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-export const itemLink = (i: NoticeItem) => (i.task_id ? `/viec/${i.task_id}` : `/du-an/${i.project_id}`);
+export const itemLink = (i: NoticeItem) => (i.post_id ? `/bai/${i.post_id}` : i.task_id ? `/viec/${i.task_id}` : `/du-an/${i.project_id}`);
 
 export function emailHtml(n: { title: string; body: string; items: NoticeItem[] }): string {
   const base = siteUrl();

@@ -11,7 +11,7 @@ Làm theo thứ tự. Các giá trị lấy được thì điền vào biến m�
 ### 1. Supabase
 
 1. Tạo project, chọn vùng Singapore. Bản miễn phí tự tạm dừng khi lâu không dùng và không có sao lưu tự động, nên dùng bản Pro khi team bắt đầu làm việc thật.
-2. Mở **SQL Editor**, chạy lần lượt bốn file trong `supabase/migrations`: `0001_schema.sql`, `0002_rls.sql`, `0003_functions.sql`, `0004_tro_ly.sql`.
+2. Mở **SQL Editor**, chạy lần lượt năm file trong `supabase/migrations`: `0001_schema.sql`, `0002_rls.sql`, `0003_functions.sql`, `0004_tro_ly.sql`, `0005_bai_dang.sql`. File cuối cũng tạo kho ảnh kín `bai-dang`.
 3. Mời Quản trị đầu tiên (thay email và tên):
 
    ```sql
@@ -102,10 +102,21 @@ Khi lên Vercel Pro, có thể chuyển lịch về Vercel: chạy `select cron.
 | Giao việc, đổi hạn, duyệt, trả sửa, tạo file production | Có | Có | |
 | Sửa cài đặt dự án, thêm Thành viên vào dự án | Có | Có | |
 | Cập nhật tình trạng, nộp bài cho việc của mình | Có | Có | Có |
+| Tạo campaign và brief; duyệt, trả sửa, tạm dừng bài đăng; ghi khách đã duyệt | Có | Có | |
+| Soạn bài đăng, gửi duyệt, đánh dấu đã đăng bài của mình | Có | Có | Có |
 | Chat, trao đổi trong việc | Có | Có | Có |
 | Chat riêng với AI ở Hôm nay | Của mình | Của mình | Của mình |
 
 Quyền được khoá trong cơ sở dữ liệu (`supabase/migrations/0002_rls.sql`), nên gọi thẳng API cũng bị chặn.
+
+## Bài đăng đi như thế nào
+
+Nháp → Chờ duyệt → Chờ khách duyệt (nếu bài cần) → Đã duyệt → Đã đăng. Lead trả sửa thì bài về Cần sửa.
+
+- Bấm **Gửi duyệt** thì AI soát theo brief của campaign và playbook dự án. AI hỏng thì Lead vẫn duyệt tay được.
+- Khách không vào app. Người trong team gửi bài cho khách qua Zalo hoặc email, rồi Lead ghi ai duyệt.
+- Sửa caption, hình hoặc link của bài đã duyệt thì bài quay về Chờ duyệt.
+- App chưa tự đăng lên mạng xã hội; đăng xong thì dán link bài và đánh dấu.
 
 ## AI nhắc khi nào
 
@@ -113,6 +124,7 @@ Bản tin 8:30, check in 11:00, 14:00, 17:00, từ thứ 2 đến thứ 6. Khôn
 
 - Việc chờ duyệt hoặc bị chặn không còn ở tay người làm, nên khi trễ chỉ nhắc Lead.
 - "Đứng yên" tính cho việc đang làm hoặc cần sửa; việc chưa bắt đầu chỉ tính khi còn dưới 3 ngày tới hạn.
+- Bài còn dưới 24 giờ tới giờ đăng mà chưa duyệt: nhắc người đang giữ bài (người viết hoặc Lead). Bài đã duyệt mà quá giờ đăng nửa tiếng: nhắc người phụ trách. Bài tạm dừng thì không nhắc.
 - Dự án chưa có Lead thì Quản trị nhận nhắc thay.
 - Claude hỏng lúc gửi bản tin thì app thử lại; lần thứ ba vẫn gửi danh sách việc, chỉ thiếu lời mở.
 
@@ -129,6 +141,7 @@ npm run lint && npm run build
 ## Mã nguồn
 
 - `app/actions.ts`: mọi thao tác ghi dữ liệu, chạy bằng quyền của người bấm.
+- `app/bai-actions.ts`: thao tác với bài đăng và campaign. `lib/posts.ts`: AI soát bài và kho ảnh. Quy trình duyệt nằm ở trigger `guard_post`.
 - `app/api`: chat, lên việc từ proposal, lịch, xuất CSV, kết nối Drive.
 - `lib/signals.ts`: luật nhắc. `lib/proactive.ts`: bản tin và check in. `lib/chat.ts`: PM AI trong chat dự án. `lib/assistant.ts`: chat riêng ở trang Hôm nay.
 - `supabase/migrations`: bảng, quyền, hàm. Sửa đổi sau này thêm file mới, không sửa file cũ.
@@ -136,5 +149,6 @@ npm run lint && npm run build
 ## Giới hạn hiện tại
 
 - File tải lên trực tiếp tối đa 4 MB; lớn hơn thì chọn từ Drive (tối đa 20 MB).
+- Ảnh trong bài đăng được thu nhỏ còn tối đa 1600px, mỗi bài 10 ảnh; video thì dán link.
 - Chưa có theo dõi lỗi bằng Sentry; lỗi AI và lịch xem ở trang Quản trị, lỗi khác xem log Vercel.
 - Trên iPhone, thông báo đẩy chỉ chạy khi app đã được thêm vào Màn hình chính.

@@ -11,7 +11,7 @@ import { useRun } from "./ui";
 
 const LIMITS: Record<keyof typeof DEFAULTS, string> = {
   sap_han_gio: "Nhắc sắp hạn trước (giờ)", cho_duyet_gio: "Bài chờ duyệt quá (giờ làm việc)", dung_yen_gio: "Việc đứng yên quá (giờ)",
-  bi_chan_ngay: "Bị chặn quá (ngày)", qua_tai_viec: "Quá tải từ (việc trong 2 ngày)", nhac_ten_gio: "Nhắc tên chưa đọc quá (giờ)",
+  bai_gap_gio: "Bài chưa duyệt trước giờ đăng (giờ)", bi_chan_ngay: "Bị chặn quá (ngày)", qua_tai_viec: "Quá tải từ (việc trong 2 ngày)", nhac_ten_gio: "Nhắc tên chưa đọc quá (giờ)",
 };
 
 export function ProjectSettings({ project: p, members, everyone, admin, drive }: { project: Project; members: Member[]; everyone: Profile[]; admin: boolean; drive: string }) {

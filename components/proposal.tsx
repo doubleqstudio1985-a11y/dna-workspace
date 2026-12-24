@@ -5,6 +5,7 @@ import { applyProposal, dismissProposal } from "@/app/actions";
 import { fmtDue, fromInput, toInput } from "@/lib/time";
 import { CATEGORIES, changeNeedsLead, PRIORITY, STATUS, type DraftTask, type Profile, type Proposal, type Task } from "@/lib/types";
 import { PersonSelect } from "./forms";
+import { PostDrafts } from "./post-drafts";
 import { useRun } from "./ui";
 
 interface P { p: Proposal; task?: Task; people: Profile[]; meId: string; lead: boolean; project?: string }
@@ -13,9 +14,10 @@ const DONE = { da_lam: "Đã thực hiện", bo_qua: "Đã bỏ qua", hoan_tac: 
 export function ProposalCard(props: P) {
   const { p } = props;
   if (p.kind === "tao_du_an") return <ProjectCard {...props} />;
+  if (p.kind === "tao_bai" && p.status === "cho") return <PostDrafts {...props} />;
   if (p.status !== "cho") {
     const t = p.payload;
-    return <div className="tc"><span className="meta"><span className={`pill ${p.status === "da_lam" ? "good" : ""}`}>{DONE[p.status]}</span><span>{p.kind === "tao_viec" ? `Thẻ ${t.tasks?.length ?? 0} việc AI soạn` : t.title}</span></span></div>;
+    return <div className="tc"><span className="meta"><span className={`pill ${p.status === "da_lam" ? "good" : ""}`}>{DONE[p.status]}</span><span>{p.kind === "tao_bai" ? `Thẻ ${t.posts?.length ?? 0} bài AI soạn` : p.kind === "tao_viec" ? `Thẻ ${t.tasks?.length ?? 0} việc AI soạn` : t.title}</span></span></div>;
   }
   return p.kind === "tao_viec" ? <Drafts {...props} /> : <Change {...props} />;
 }
